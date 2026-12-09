@@ -11,13 +11,13 @@
     "defaultMessage": "This feature is not supported in the current design",
     "description": "Tooltip label when adding elements is not supported."
   },
+  "LlQHWr": {
+    "defaultMessage": "Magnitudle · v1.0.2",
+    "description": "Small version line shown at the bottom of the app panel."
+  },
   "P2l6Y4": {
     "defaultMessage": "Streak: {streak} · Score: {score}",
     "description": "Player streak and score line."
-  },
-  "W86zgc": {
-    "defaultMessage": "Magnitudle · v1.0.1",
-    "description": "Small version line shown at the bottom of the app panel."
   },
   "ZawLN/": {
     "defaultMessage": "Correct. Nice estimating.",
