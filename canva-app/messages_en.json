@@ -11,10 +11,6 @@
     "defaultMessage": "This feature is not supported in the current design",
     "description": "Tooltip label when adding elements is not supported."
   },
-  "LlQHWr": {
-    "defaultMessage": "Magnitudle · v1.0.2",
-    "description": "Small version line shown at the bottom of the app panel."
-  },
   "P2l6Y4": {
     "defaultMessage": "Streak: {streak} · Score: {score}",
     "description": "Player streak and score line."
@@ -34,6 +30,10 @@
   "iHdQO0": {
     "defaultMessage": "Add this question to my design",
     "description": "Button text to add the question card to the design."
+  },
+  "jXvnND": {
+    "defaultMessage": "Magnitudle · v1.0.3",
+    "description": "Small version line shown at the bottom of the app panel."
   },
   "qM7LWR": {
     "defaultMessage": "Practice question",
