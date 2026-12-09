@@ -15,6 +15,10 @@
     "defaultMessage": "Streak: {streak} · Score: {score}",
     "description": "Player streak and score line."
   },
+  "W86zgc": {
+    "defaultMessage": "Magnitudle · v1.0.1",
+    "description": "Small version line shown at the bottom of the app panel."
+  },
   "ZawLN/": {
     "defaultMessage": "Correct. Nice estimating.",
     "description": "Feedback shown after a correct answer."
