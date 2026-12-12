@@ -23,10 +23,48 @@ document.addEventListener("keydown", (e) => {
   keyHandler?.(e);
 });
 
-// --- No platform SDK in this build (CrazyGames Basic Launch) ---
-// The game runs standalone: no ads, no login, no external calls.
-// A CrazyGames SDK (gameplayStart/gameplayStop, ads) is added later
-// only for Full Launch.
+// --- CrazyGames SDK v3 (docs.crazygames.com/sdk/game) ---
+// Guarded: every call is optional and wrapped, because on any site other
+// than crazygames.com and localhost the SDK is disabled and its calls
+// throw. The game plays exactly the same without it. The portal QA tool
+// on crazygames.com/preview is where these signals are verified.
+// gameplayStart fires when play starts or resumes, gameplayStop on every
+// break (menu, run end). Per the docs, do NOT signal on focus loss.
+let cgLoadingReported = false;
+function cgGame() {
+  try {
+    const sdk = window.CrazyGames && window.CrazyGames.SDK;
+    return sdk && sdk.game ? sdk.game : null;
+  } catch (_) { return null; }
+}
+function cgInit() {
+  try {
+    const sdk = window.CrazyGames && window.CrazyGames.SDK;
+    if (!sdk || typeof sdk.init !== "function") return;
+    const p = sdk.init();
+    if (p && typeof p.then === "function") p.catch(() => {});
+  } catch (_) {}
+}
+function cgLoadingStart() {
+  try {
+    const g = cgGame();
+    if (!g) return;
+    if (typeof g.loadingStart === "function") g.loadingStart();
+    else if (typeof g.sdkGameLoadingStart === "function") g.sdkGameLoadingStart();
+  } catch (_) {}
+}
+function cgLoadingStop() {
+  try {
+    const g = cgGame();
+    if (!g) return;
+    if (typeof g.loadingStop === "function") g.loadingStop();
+    else if (typeof g.sdkGameLoadingStop === "function") g.sdkGameLoadingStop();
+  } catch (_) {}
+}
+function cgGameplayStart() { try { cgGame()?.gameplayStart?.(); } catch (_) {} }
+function cgGameplayStop() { try { cgGame()?.gameplayStop?.(); } catch (_) {} }
+cgInit();
+cgLoadingStart();
 
 // No ads in this build (CrazyGames Basic Launch). Mode completion goes
 // straight to the results screen. The call sites stay so a future
@@ -41,6 +79,7 @@ const MODES = {
   weigh: { title: "Weigh It Up", sub: "Balance real-world weight.", pill: "3 rounds", kind: "weigh", bank: "weigh" },
   daily: { title: "Daily Question", sub: "One question. One guess.", pill: "1 question", kind: "daily", bank: "questions" },
   survival: { title: "Survival Mode", sub: "Estimate fast. Stay alive.", pill: "15 sec", kind: "survival", bank: "questions" },
+  endless: { title: "Endless Streak", sub: "Keep going. Three lives.", pill: "Endless", kind: "endless" },
 };
 
 function esc(value) {
@@ -190,6 +229,7 @@ const MODE_MAX = { regular: 700, popCulture: 700, geography: 700, weigh: 300, da
 function bestText(key, value) {
   if (value === null || value === undefined) return null;
   if (key === "survival") return `${value} question${value === 1 ? "" : "s"}`;
+  if (key === "endless") return `${value} streak`;
   return MODE_MAX[key] ? `${value} / ${MODE_MAX[key]}` : `${value}`;
 }
 function homeBestLine(key) {
@@ -225,11 +265,17 @@ function modeHead(mode, instruction) {
   return `<div class="mode-head"><h1>${esc(mode.title)}</h1><p>${esc(instruction)}</p></div>`;
 }
 function roundLine(current, totalRounds, score) {
+  if (run && run.key === "endless") {
+    const hearts = "♥".repeat(run.lives) + "♡".repeat(Math.max(0, 3 - run.lives));
+    return `<p class="round-line">Streak <b>${run.streak}</b><span style="margin:0 12px"></span><span class="life">${hearts}</span><span style="margin:0 12px"></span>Score <b>${score}</b></p>`;
+  }
   return `<p class="round-line">Round <b>${Math.min(current, totalRounds)}</b> / ${totalRounds}<span style="margin:0 12px"></span>Score <b>${score}</b></p>`;
 }
 
 function showHome() {
   activePlay = false;
+  cgGameplayStop();
+  if (!cgLoadingReported) { cgLoadingReported = true; cgLoadingStop(); }
   const sample = (bank, i) => DATA.banks[bank][i % DATA.banks[bank].length];
   const bigCard = (key, i) => {
     const mode = MODES[key];
@@ -248,6 +294,7 @@ function showHome() {
     weigh: `<span class="small-art"><svg viewBox="0 0 48 48"><path d="M24 7v30M10 13h28M10 13l-6 12h12zM38 13l-6 12h12zM16 41h16"/></svg></span>`,
     daily: `<span class="small-art"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M19 18a5 5 0 1 1 7 4c-1.4.8-2 1.6-2 4M24 34h.1"/></svg></span>`,
     survival: `<span class="small-art"><svg viewBox="0 0 48 48"><path d="M24 40S7 29 7 17a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 12-17 23-17 23z"/></svg></span>`,
+    endless: `<span class="small-art">∞</span>`,
   };
   const smallCard = (key) => {
     const mode = MODES[key];
@@ -265,7 +312,7 @@ function showHome() {
     <p class="eyebrow">Size It Up</p>
     <div class="big-grid">${bigCard("regular", 4)}${bigCard("popCulture", 9)}${bigCard("geography", 2)}</div>
     <p class="eyebrow muted">More ways to play</p>
-    <div class="small-grid">${smallCard("weekly")}${smallCard("weigh")}${smallCard("daily")}${smallCard("survival")}</div>
+    <div class="small-grid">${smallCard("weekly")}${smallCard("weigh")}${smallCard("daily")}${smallCard("survival")}${smallCard("endless")}</div>
   `, false);
   app.querySelectorAll("[data-mode]").forEach((el) => {
     el.addEventListener("click", () => startMode(el.dataset.mode));
@@ -276,6 +323,12 @@ let run = null;
 function startMode(key) {
   if (key === "survival") return showSurvivalStart();
   const mode = MODES[key];
+  if (mode.kind === "endless") {
+    run = { key, mode, queue: [], index: 0, results: [], lives: 3, streak: 0, bestStreak: 0 };
+    cgGameplayStart();
+    drawEndlessNext();
+    return;
+  }
   let queue = [];
   if (mode.kind === "size") {
     queue = playedStore.draw(mode.bank, 7).map((i) => ({ type: "size", bank: mode.bank, index: i }));
@@ -296,12 +349,73 @@ function startMode(key) {
     ]);
   }
   run = { key, mode, queue, index: 0, results: [] };
+  cgGameplayStart();
   renderCurrent();
+}
+// --- Endless Streak: rounds keep coming until 3 lives are gone.
+// Score 50+ keeps the streak alive, below 50 costs a life. This is the
+// long-session mode: a normal 7-round run ends in 1-3 minutes, a streak
+// run keeps players in for 10+ minutes.
+function drawEndlessItem() {
+  const roll = Math.random();
+  if (roll < 0.55) {
+    const banks = ["regular", "popCulture", "geography"];
+    const bank = banks[Math.floor(Math.random() * banks.length)];
+    return { type: "size", bank, index: playedStore.draw(bank, 1)[0] };
+  }
+  if (roll < 0.75) return { type: "weigh", index: playedStore.draw("weigh", 1)[0] };
+  return { type: "question", index: playedStore.draw("questions", 1)[0] };
+}
+function drawEndlessNext() {
+  run.queue.push(drawEndlessItem());
+  renderCurrent();
+}
+function finishEndlessRound(result) {
+  run.results.push(result);
+  if (result.score >= 50) {
+    run.streak += 1;
+    run.bestStreak = Math.max(run.bestStreak, run.streak);
+  } else {
+    run.lives -= 1;
+    run.streak = 0;
+  }
+  if (run.lives <= 0) return showEndlessEnd();
+  run.index += 1;
+  drawEndlessNext();
+}
+function showEndlessEnd() {
+  activePlay = false;
+  cgGameplayStop();
+  const total = runScore();
+  const rounds = run.results.length;
+  const recorded = bestStore.record("endless", run.bestStreak);
+  const rows = run.results.map((r, i) => `
+    <div class="round-row"><span>Round ${i + 1}</span><span class="bar"><i style="width:${r.score}%"></i></span><em>${esc(r.label)} · ${esc(r.detail || "")}</em><b>${r.score}</b></div>`).join("");
+  setScreen(`
+    ${modeHead(run.mode, "Out of lives — run over.")}
+    <div class="shell"><div class="card end-card">
+      <h2>Your streak run</h2>
+      <div class="round-rows">${rows}</div>
+      <div class="final">
+        <div class="total">${total}</div>
+        <div class="outof">${rounds} rounds · Best streak ${run.bestStreak}</div>
+        ${endBestLine("endless", recorded)}
+        <div class="score-bar"><i style="width:${Math.min(100, run.bestStreak / 20 * 100)}%"></i></div>
+        <p>Score 50 or more to keep your streak alive. Three misses and the run ends.</p>
+        <button class="action" id="playAgain" type="button">Play again</button>
+      </div>
+      ${moreGames(run.key)}
+      ${visitBlock()}
+    </div></div>
+  `);
+  wireEndButtons(run.key);
+  requestModeCompleteAd();
 }
 function runScore() {
   return run.results.reduce((sum, r) => sum + r.score, 0);
 }
 function finishRound(result) {
+  if (run.key === "endless") return finishEndlessRound(result);
   run.results.push(result);
   run.index += 1;
   if (run.index >= run.queue.length) showEndScreen();
@@ -773,7 +887,7 @@ function renderQuestionRound(item) {
   setScreen(`
     ${modeHead(run.mode, instructionFor(item))}
     <div class="shell narrow"><div class="card">
-      ${run.queue.length > 1 ? roundLine(run.index + 1, run.queue.length, runScore()) : ""}
+      ${run.queue.length > 1 || run.key === "endless" ? roundLine(run.index + 1, run.queue.length, runScore()) : ""}
       <p class="unit-label">${esc(q.unit)}</p>
       <h2 class="question">${esc(q.question)}</h2>
       <div id="qBox">
@@ -845,11 +959,12 @@ function moreGames(currentKey) {
   </div>`;
 }
 function visitBlock() {
+  // Branding only. CrazyGames bans linking out to a playable web version
+  // of the same game, so the end screens carry no link and no site URL.
   return `<div class="visit">
     <img src="logo.png" alt="">
-    <h3>Want a fresh challenge?</h3>
-    <p>New puzzles every day on the official site — daily Size It Up, Weigh It Up, Daily Question, Survival and more.</p>
-    <a class="action" href="https://www.magnitudle.net/" target="_blank" rel="noopener">Visit magnitudle.net ↗</a>
+    <h3>Size It Up</h3>
+    <p>Free daily estimation games. New puzzles every day.</p>
   </div>`;
 }
 function wireEndButtons(currentKey) {
@@ -866,6 +981,7 @@ function wireEndButtons(currentKey) {
 }
 function showEndScreen() {
   activePlay = false;
+  cgGameplayStop();
   const total = runScore();
   const max = run.queue.length * 100;
   const recorded = bestStore.record(run.key, total);
@@ -919,6 +1035,7 @@ function startSurvival() {
     idx: 0, life: 10, completed: 0, feedback: null, over: false,
     deadline: Date.now() + 15000, remaining: 15000, paused: false,
   };
+  cgGameplayStart();
   renderSurvivalQuestion();
 }
 function renderSurvivalQuestion() {
@@ -1061,6 +1178,7 @@ function submitSurvival(guess, timedOut) {
 function showSurvivalEnd() {
   activePlay = false;
   survival.over = true;
+  cgGameplayStop();
   stopSurvivalTimer();
   const completed = survival.completed;
   const recorded = bestStore.record("survival", completed);
