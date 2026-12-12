@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Size It Up — Daily Estimation Games</title>
+<meta name="description" content="Play Size It Up, the free estimation game: guess sizes, balance weights, and answer the daily question.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="web" aria-hidden="true">
+  <svg viewBox="0 0 300 300" preserveAspectRatio="xMinYMin meet">
+    <g fill="none" stroke="#dbba8d" stroke-width="1.4" opacity=".75">
+      <path d="M0 0 L300 0 M0 0 L282 96 M0 0 L226 190 M0 0 L140 258 M0 0 L42 300 M0 0 L0 300"/>
+      <path d="M28 0 Q24 28 0 34 M74 0 Q66 62 18 88 Q6 94 0 96 M132 0 Q118 104 52 150 Q22 170 0 174 M204 0 Q182 150 92 214 Q42 248 0 254"/>
+    </g>
+  </svg>
+</div>
+<header class="topbar">
+  <button class="brand" id="brandHome" type="button" aria-label="Size It Up home">
+    <img src="logo.png" alt="" width="46" height="46">
+    <span><strong>Size It Up</strong><small>Daily estimation games</small></span>
+  </button>
+  <button class="home-btn" id="homeBtn" type="button" hidden>⌂ Home</button>
+</header>
+<main id="app" class="app" aria-live="polite"></main>
+<footer class="footer">Size It Up · Weigh it up · Estimate it</footer>
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
