@@ -226,7 +226,7 @@ body.ad-playing .app{pointer-events:none}
 .hero p{font-size:clamp(13px,2vh,16px);line-height:1.4;margin-top:8px}
 .eyebrow{margin:clamp(10px,2.4vh,26px) 2px clamp(6px,1.4vh,12px)}
 .big-grid{height:min(320px,34vh);flex:0 1 auto;min-height:0}
-.small-grid{height:min(270px,29vh);flex:0 1 auto;min-height:0;grid-template-columns:repeat(4,1fr)}
+.small-grid{height:min(270px,29vh);flex:0 1 auto;min-height:0;grid-template-columns:repeat(5,1fr)}
 .mode-card{min-height:0;height:100%;padding:clamp(10px,2vh,18px)}
 .mode-card.small{min-height:0}
 .card-art{height:min(82px,13vh);margin:4px 4px clamp(6px,1.6vh,16px)}
@@ -235,6 +235,7 @@ body.ad-playing .app{pointer-events:none}
 .mode-card h2{font-size:clamp(16px,2.7vh,21px)}
 .mode-card.small h2{font-size:clamp(15px,2.4vh,18px)}
 .mode-card p{font-size:clamp(11.5px,1.8vh,13px)}
+.mode-card.small p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card-foot{margin-top:clamp(6px,1.6vh,16px)}
 .play-pill{padding:7px 12px}
 .round-arrow{width:34px;height:34px}
